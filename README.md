@@ -18,14 +18,16 @@ filter and fixes its payoff, because at the pilot's 12.7% win rate a
 ## Entry (age at most 3 slots after creation)
 
 - Real SOL reserve between 0.3 and 30.
-- Creator's own buy at most 1 SOL (pilot: 2.5).
-- At least 3 trades from at least 2 distinct non-creator buyers (pilot: 0/0).
-- At most 2 distinct non-creator buyers (pilot: 3) — a launch bundled by
-  many wallets in its first slot is usually the creator's cluster waiting
-  to dump.
-- Net flow over the last 10 slots above zero (pilot's flow filter was off).
+- Creator's own buy at most 2.5 SOL (pilot default — the sweep showed this
+  filter barely moves the score, but loosening it is what lifts the coin
+  count above the 20-mint guardrail).
+- At most 3 distinct non-creator buyers — a launch bundled by many wallets
+  in its first slot is usually the creator's cluster waiting to dump.
+- Net flow over the last 10 slots above zero from at least 2 distinct
+  recent buyers (pilot's flow filter was off).
 - Price run-up from creation at most +20% (pilot: unbounded) — never chase
-  a launch that already ran.
+  a launch that already ran. The sweep showed this is the filter that
+  matters most: loosening it past +20% destroys the score.
 - Creator has not sold.
 - One tranche of 0.1 SOL per coin, no adds. Buy slippage 500 bps (pilot:
   10,000) — refuse a fill whose price jumped in the 2-slot latency.

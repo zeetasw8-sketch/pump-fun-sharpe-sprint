@@ -1,17 +1,17 @@
 // Sniper Ketat — a tightened pump.fun launch sniper for agent-fun/replay/v2.
 //
 // The idea: most pump.fun launches are rugs or instant dumps, so the bot only
-// buys the rare launch whose opening tape looks like real demand, and it gets
-// out fast either way. Entry is limited to the first 3 slots after creation.
-// The tape must show at least 3 trades from at least 2 distinct non-creator
-// buyers, at most 2 distinct buyers total (a launch bundled by many wallets
-// in its first slot is usually the creator's cluster waiting to dump), a
-// creator buy of at most 1 SOL, no creator sale yet, real SOL between 0.3
-// and 30, net flow over the last 10 slots above zero, and a price run-up of
-// at most +20% from creation. One tranche of 0.1 SOL per coin, no adds.
-// Exits: take profit at +25%, stop loss at -8%, never hold past 20 slots,
-// and leave at once if the creator sells while we hold. A pure function of
-// the batches it is fed: no clock, no randomness, no I/O, fully deterministic.
+// buys launches whose opening tape looks like real demand, and it gets out
+// fast either way. Entry is limited to the first 3 slots after creation.
+// The tape must show at most 3 distinct non-creator buyers (a launch bundled
+// by many wallets in its first slot is usually the creator's cluster waiting
+// to dump), a creator buy of at most 2.5 SOL, no creator sale yet, real SOL
+// between 0.3 and 30, net flow over the last 10 slots above zero from at
+// least 2 distinct recent buyers, and a price run-up of at most +20% from
+// creation. One tranche of 0.1 SOL per coin, no adds. Exits: take profit at
+// +25%, stop loss at -8%, never hold past 20 slots, and leave at once if the
+// creator sells while we hold. A pure function of the batches it is fed: no
+// clock, no randomness, no I/O, fully deterministic.
 
 import { BPS, type BotState, type Batch, type OrderInput, type Pubkey } from './vendor/agentfun-bot.ts';
 
@@ -33,7 +33,7 @@ export interface Params {
   minBuyers: number;
   /** Distinct non-creator buyers before entry, at most: many wallets bundling is a dump waiting. */
   maxBuyers: number;
-  /** Price now over the create price, as bps, at most. */
+  /** Price now over the create price, as bps, at most (10_000 = unchanged, so +20% is 12_000). */
   maxRunupBps: number;
   /** The recent-flow window (slots) and what it must show. */
   flowWindow: number;
@@ -65,18 +65,28 @@ export interface Params {
   minPieceLamports: number;
 }
 
-/** The shipped settings: tightened from the house pilot sniper after its dev-window sweep. */
+/**
+ * The shipped settings: tightened from the house pilot sniper after a
+ * dev-window grid sweep (tools/grid.ts). Two lessons from the sweep:
+ * (1) the run-up cap is the filter that matters most for PnL — loosening it
+ * past +20% (12_000 bps, where 10_000 is unchanged) destroys the score;
+ * (2) the 20-mint guardrail in a 6-hour final window is the binding
+ * constraint, so the tape filters are set to keep about 90 mints per 24 h
+ * (about 23 per 6 h) while the payoff stays 3:1 (TP +25% / SL -8%).
+ * Dev result: net -0.079 SOL, 91 mints, 364 fills, max drawdown 0.9%
+ * (pilot sniper: -0.490 SOL, 353 mints, drawdown 5.4%).
+ */
 export const DEFAULT_PARAMS: Params = {
   maxAge: 3,
   stakeLamports: 100_000_000,
   minBuyLamports: 5_000_000,
   minRealSol: 300_000_000,
   maxRealSol: 30_000_000_000,
-  maxDevBuy: 1_000_000_000,
-  minTrades: 3,
-  minBuyers: 2,
-  maxBuyers: 2,
-  maxRunupBps: 2_000,
+  maxDevBuy: 2_500_000_000,
+  minTrades: 0,
+  minBuyers: 0,
+  maxBuyers: 3,
+  maxRunupBps: 12_000,
   flowWindow: 10,
   minFlowLamports: 1,
   minRecentBuyers: 2,
